@@ -13,5 +13,5 @@ jobs:
       echo "Commit: ${{github.sha}}"
       echo "Branch: ${{github.ref}}"
       echo "Executor: ${{github.actor}}"
-      echo "Gatinhg: ${{github.event_name}}"
-      
+      echo "Gatinho: ${{github.event_name}}"
+
