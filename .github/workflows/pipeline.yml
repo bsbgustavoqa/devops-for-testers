@@ -1,7 +1,11 @@
 name: Pipeline
 
+name: Pipeline
+
 on:
   push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       fail_stage:
@@ -9,6 +13,9 @@ on:
         type: choice
         default: none
         options: [none, lint, unit-tests, build, deploy-staging, e2e-tests, deploy-production]
+
+permissions:
+  contents: read
 
 jobs:
   lint:
@@ -57,8 +64,10 @@ jobs:
           name: release-notes
           path: release-notes.txt        
 
-  deploy-staging:
+    deploy-staging:
     needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: staging
     runs-on: ubuntu-latest
     steps:
       - name: Download the release notes
@@ -90,8 +99,9 @@ jobs:
           echo "2 of 12 end-to-end tests failed"
           exit 1
 
-  deploy-production:
+    deploy-production:
     needs: e2e-tests
+    environment: production
     runs-on: ubuntu-latest
     steps:
       - name: Deploy to production
@@ -103,3 +113,9 @@ jobs:
         run: |
           echo "Production did not come back up"
           exit 1
+      - name: Write the release report
+        run: |
+          echo "### Released to production" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Version: \`${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Triggered by: ${{ github.actor }}" >> "$GITHUB_STEP_SUMMARY"
